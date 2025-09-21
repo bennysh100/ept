@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>元素周期表 - Periodic Table</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+            background: #f8f9fa;
+            min-height: 100vh;
+            padding: 20px;
+            color: #2c3e50;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e9ecef;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+            letter-spacing: -0.5px;
+        }
+
+        .periodic-table {
+            display: grid;
+            grid-template-columns: repeat(18, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            gap: 3px;
+            margin: 20px 0;
+            background: #f1f3f4;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .element {
+            background: #ffffff;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .element:hover {
+            transform: translateY(-2px);
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-color: #6c757d;
+        }
+
+        .element-number {
+            font-size: 0.7em;
+            color: #6c757d;
+            position: absolute;
+            top: 2px;
+            left: 4px;
+        }
+
+        .element-symbol {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 2px 0;
+        }
+
+        .element-name {
+            font-size: 0.6em;
+            color: #6c757d;
+            line-height: 1.2;
+        }
+
+        .element-chinese {
+            font-size: 0.7em;
+            color: #495057;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .element-mass {
+            font-size: 0.5em;
+            color: #adb5bd;
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+        }
+
+        /* 元素分类颜色 - 简洁风格 */
+        .alkali-metal { background: #fff5f5; border-color: #fecaca; }
+        .alkaline-earth { background: #f0fdfa; border-color: #a7f3d0; }
+        .transition-metal { background: #eff6ff; border-color: #bfdbfe; }
+        .post-transition { background: #f0fdf4; border-color: #bbf7d0; }
+        .metalloid { background: #fffbeb; border-color: #fed7aa; }
+        .nonmetal { background: #fefce8; border-color: #fde68a; }
+        .halogen { background: #f0f9ff; border-color: #bae6fd; }
+        .noble-gas { background: #faf5ff; border-color: #d8b4fe; }
+        .lanthanide { background: #f0fdfa; border-color: #a7f3d0; }
+        .actinide { background: #fef3c7; border-color: #fde68a; }
+        .unknown { background: #f8f9fa; border-color: #e9ecef; }
+
+        .element.alkali-metal:hover,
+        .element.alkaline-earth:hover,
+        .element.transition-metal:hover,
+        .element.post-transition:hover,
+        .element.metalloid:hover,
+        .element.nonmetal:hover,
+        .element.halogen:hover,
+        .element.noble-gas:hover,
+        .element.lanthanide:hover,
+        .element.actinide:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        /* 空位 */
+        .empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .empty:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 镧系/锕系标识格子 */
+        .series-label {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .series-label:hover {
+            transform: translateY(-2px);
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-color: #6c757d;
+            background: #e9ecef;
+        }
+
+        .series-label .label-text {
+            font-size: 0.8em;
+            line-height: 1.2;
+            margin: 2px 0;
+            color: #6c757d;
+        }
+
+        .series-label .label-chinese {
+            font-size: 0.9em;
+            color: #495057;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .series-label .label-count {
+            font-size: 0.6em;
+            color: #adb5bd;
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+        }
+
+        /* 详细信息面板 */
+        .element-details {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 1px solid #e9ecef;
+            max-width: 800px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .element-details h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.8em;
+            font-weight: 400;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .detail-label {
+            font-weight: 500;
+            color: #6c757d;
+        }
+
+        .detail-value {
+            color: #495057;
+        }
+
+        /* 图片显示区域 */
+        .element-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .image-container {
+            text-align: center;
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e9ecef;
+            transition: transform 0.2s ease;
+        }
+
+        .image-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .element-image {
+            max-width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .image-title {
+            font-size: 0.8em;
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+
+        .image-description {
+            font-size: 0.7em;
+            color: #6c757d;
+            line-height: 1.3;
+        }
+
+        .no-image {
+            color: #adb5bd;
+            font-style: italic;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease;
+        }
+
+        .close-btn:hover {
+            background: #495057;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 999;
+            display: none;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: #495057;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 1.2em;
+            color: #6c757d;
+            margin: 50px 0;
+        }
+
+        /* 3D模型查看器 */
+        .model-viewer {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 1px solid #e9ecef;
+            max-width: 90vw;
+            max-height: 90vh;
+            width: 800px;
+            height: 600px;
+            z-index: 1001;
+            display: none;
+        }
+
+        .model-viewer h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: 400;
+        }
+
+        .model-container {
+            width: 100%;
+            height: 450px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .model-AppState.threeJS.controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .model-AppState.threeJS.controls button {
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background-color 0.2s ease;
+        }
+
+        .model-AppState.threeJS.controls button:hover {
+            background: #495057;
+        }
+
+        #modelOverlay {
+            z-index: 1000;
+        }
+
+        /* 动画和过渡效果 */
+        @keyframes spectralFlicker {
+            0% {
+                opacity: 0.3;
+                transform: translateX(-2px);
+            }
+            100% {
+                opacity: 0.8;
+                transform: translateX(2px);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+
+        /* 通用过渡效果 */
+        .element-cell, .spectral-visualization, .element-image, .model-AppState.threeJS.controls button {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .spectral-visualization:hover {
+            transform: scale(1.02);
+        }
+
+        .element-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+                margin-bottom: 20px;
+            }
+            
+            .periodic-table {
+                grid-template-columns: repeat(9, 1fr);
+                grid-template-rows: repeat(18, 1fr);
+                gap: 2px;
+            }
+            
+            .element-cell {
+                font-size: 0.6em;
+                padding: 3px;
+                min-height: 35px;
+            }
+            
+            .element-symbol {
+                font-size: 1em;
+            }
+            
+            .element-number {
+                font-size: 0.7em;
+            }
+            
+            .element-name {
+                font-size: 0.5em;
+            }
+            
+            .element-mass {
+                font-size: 0.4em;
+            }
+            
+            .element-details {
+                max-width: 95vw;
+                max-height: 90vh;
+                padding: 15px;
+            }
+            
+            .element-details h2 {
+                font-size: 1.5em;
+            }
+            
+            .element-info {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .element-images {
+                grid-template-columns: 1fr;
+            }
+            
+            .model-viewer {
+                width: 95vw;
+                height: 80vh;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+                margin: 5px;
+            }
+            
+            .periodic-table {
+                grid-template-columns: repeat(8, 1fr);
+                gap: 1px;
+            }
+            
+            .element-cell {
+                font-size: 0.5em;
+                padding: 2px;
+                min-height: 30px;
+            }
+            
+            .element-symbol {
+                font-size: 0.9em;
+            }
+            
+            .element-number {
+                font-size: 0.6em;
+            }
+            
+            .element-name {
+                font-size: 0.4em;
+            }
+            
+            .element-mass {
+                font-size: 0.3em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>元素周期表 Periodic Table</h1>
+        
+        <div class="periodic-table" id="periodicTable">
+            <!-- 元素将通过JavaScript动态生成 -->
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color alkali-metal"></div>
+                <span>碱金属</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color alkaline-earth"></div>
+                <span>碱土金属</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color transition-metal"></div>
+                <span>过渡金属</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color post-transition"></div>
+                <span>后过渡金属</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color metalloid"></div>
+                <span>类金属</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color nonmetal"></div>
+                <span>非金属</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color halogen"></div>
+                <span>卤素</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color noble-gas"></div>
+                <span>惰性气体</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color lanthanide"></div>
+                <span>镧系元素</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color actinide"></div>
+                <span>锕系元素</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详细信息面板 -->
+    <div class="overlay" id="overlay"></div>
+    <div class="element-details" id="elementDetails">
+        <button class="close-btn" onclick="closeDetails()">&times;</button>
+        <h2 id="detailTitle"></h2>
+        <div id="detailContent"></div>
+        <div class="element-images" id="elementImages"></div>
+    </div>
+
+    <!-- 3D模型查看器 -->
+    <div class="overlay" id="modelOverlay"></div>
+    <div class="model-viewer" id="modelViewer">
+        <button class="close-btn" onclick="closeModelViewer()">&times;</button>
+        <h2 id="modelTitle">3D模型查看器</h2>
+        <div class="model-container" id="modelContainer">
+            <div class="loading" id="modelLoading">正在加载3D模型...</div>
+        </div>
+        <div class="model-AppState.threeJS.controls">
+            <button onclick="resetModelView()">重置视角</button>
+            <button onclick="toggleWireframe()">线框模式</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理
+        const AppState = {
+            elementsData: [],
+            currentElement: null,
+            threeJS: {
+                scene: null,
+                camera: null,
+                renderer: null,
+                controls: null,
+                model: null,
+                animationId: null
+            },
+            isLoading: false,
+            error: null
+        };
+        
+        // 数据验证函数
+        function validateElementsData(elements) {
+            const warnings = [];
+            const requiredFields = ['name', 'symbol', 'number', 'atomic_mass', 'category', 'chinese_name'];
+            
+            // 检查元素数量
+            if (elements.length !== 118) {
+                warnings.push(`期望118个元素，实际${elements.length}个`);
+            }
+            
+            // 检查编号连续性
+            const numbers = elements.map(e => e.number).sort((a, b) => a - b);
+            for (let i = 1; i <= 118; i++) {
+                if (!numbers.includes(i)) {
+                    warnings.push(`缺失元素编号: ${i}`);
+                }
+            }
+            
+            // 检查必需字段
+            elements.forEach((element, index) => {
+                requiredFields.forEach(field => {
+                    if (!element[field] || element[field] === null || element[field] === '') {
+                        warnings.push(`元素${element.number || index + 1}缺失字段: ${field}`);
+                    }
+                });
+            });
+            
+            return {
+                isValid: warnings.length === 0,
+                warnings: warnings
+            };
+        }
+
+        // 错误处理函数
+        function showErrorMessage(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #dc3545;
+                color: white;
+                padding: 15px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 10000;
+                animation: fadeIn 0.3s ease;
+            `;
+            errorDiv.textContent = message;
+            document.body.appendChild(errorDiv);
+            
+            setTimeout(() => {
+                errorDiv.style.animation = 'fadeOut 0.3s ease forwards';
+                setTimeout(() => errorDiv.remove(), 300);
+            }, 5000);
+        }
+
+        // 元素分类映射
+        const categoryClasses = {
+            'alkali metal': 'alkali-metal',
+            'alkaline earth metal': 'alkaline-earth',
+            'transition metal': 'transition-metal',
+            'post-transition metal': 'post-transition',
+            'metalloid': 'metalloid',
+            'polyatomic nonmetal': 'nonmetal',
+            'diatomic nonmetal': 'nonmetal',
+            'monatomic nonmetal': 'nonmetal',
+            'noble gas': 'noble-gas',
+            'halogen': 'halogen',
+            'lanthanide': 'lanthanide',
+            'actinide': 'actinide'
+        };
+
+        // 加载元素数据
+        async function loadElements() {
+            try {
+                // 添加时间戳防止缓存
+                const timestamp = new Date().getTime();
+                const response = await fetch(`PeriodicTableJSON.json?t=${timestamp}`);
+                const data = await response.json();
+                // 验证数据完整性
+                const validationResult = validateElementsData(data.elements);
+                if (!validationResult.isValid) {
+                    console.warn('数据验证警告:', validationResult.warnings);
+                }
+                
+                AppState.elementsData = data.elements;
+                console.log(`成功加载 ${AppState.elementsData.length} 个元素`);
+                renderPeriodicTable();
+            } catch (error) {
+                AppState.error = error.message;
+                console.error('加载数据失败:', error);
+                showErrorMessage('加载元素数据失败: ' + error.message);
+            }
+        }
+
+
+        // 渲染周期表
+        function renderPeriodicTable() {
+            const table = document.getElementById('periodicTable');
+            table.innerHTML = '';
+
+            // 创建前7行的网格 (1-7周期)
+            for (let row = 1; row <= 7; row++) {
+                for (let col = 1; col <= 18; col++) {
+                    const element = findElementByPosition(row, col);
+                    const seriesLabel = shouldShowSeriesLabel(row, col);
+                    const cell = document.createElement('div');
+                    
+                    if (seriesLabel) {
+                        // 显示系列标识
+                        cell.className = 'series-label';
+                        if (seriesLabel === 'lanthanide') {
+                            cell.innerHTML = `
+                                <div class="label-text">Lanthanides</div>
+                                <div class="label-chinese">镧系元素</div>
+                                <div class="label-count">57-71</div>
+                            `;
+                            cell.onclick = () => showSeriesDetails('lanthanide');
+                        } else if (seriesLabel === 'actinide') {
+                            cell.innerHTML = `
+                                <div class="label-text">Actinides</div>
+                                <div class="label-chinese">锕系元素</div>
+                                <div class="label-count">89-103</div>
+                            `;
+                            cell.onclick = () => showSeriesDetails('actinide');
+                        }
+                    } else if (element) {
+                        cell.className = `element ${getCategoryClass(element.category)}`;
+                        cell.innerHTML = `
+                            <div class="element-number">${element.number}</div>
+                            <div class="element-symbol">${element.symbol}</div>
+                            <div class="element-name">${element.name}</div>
+                            <div class="element-chinese">${element.chinese_name || ''}</div>
+                            <div class="element-mass">${element.atomic_mass ? element.atomic_mass.toFixed(2) : ''}</div>
+                        `;
+                        cell.onclick = () => showElementDetails(element);
+                    } else {
+                        cell.className = 'empty';
+                    }
+                    
+                    table.appendChild(cell);
+                }
+            }
+            
+            // 添加镧系元素行 (第8行)
+            renderLanthanidesAndActinides();
+        }
+
+        // 根据位置查找元素
+        function findElementByPosition(row, col) {
+            if (!AppState.elementsData || AppState.elementsData.length === 0) {
+                return null;
+            }
+            
+            return AppState.elementsData.find(element => {
+                // 处理镧系和锕系元素的特殊位置
+                if (element.number >= 57 && element.number <= 71) {
+                    return row === 8 && col === (element.number - 57 + 3);
+                }
+                if (element.number >= 89 && element.number <= 103) {
+                    return row === 9 && col === (element.number - 89 + 3);
+                }
+                return element.ypos === row && element.xpos === col;
+            });
+        }
+
+        // 检查是否应该显示系列标识
+        function shouldShowSeriesLabel(row, col) {
+            // 第6行第3列 (56号元素钡后面) - 镧系标识
+            if (row === 6 && col === 3) {
+                return 'lanthanide';
+            }
+            // 第7行第3列 (88号元素镭后面) - 锕系标识
+            if (row === 7 && col === 3) {
+                return 'actinide';
+            }
+            return null;
+        }
+
+        // 渲染镧系和锕系元素
+        function renderLanthanidesAndActinides() {
+            const table = document.getElementById('periodicTable');
+            
+            // 清理已存在的镧系和锕系元素
+            const existingLanthanides = table.querySelectorAll('.lanthanides-row, .actinides-row');
+            existingLanthanides.forEach(row => row.remove());
+            
+            // 添加镧系元素行 (第8行)
+            for (let col = 1; col <= 18; col++) {
+                const element = findElementByPosition(8, col);
+                const cell = document.createElement('div');
+                
+                if (element) {
+                    cell.className = `element ${getCategoryClass(element.category)}`;
+                    cell.innerHTML = `
+                        <div class="element-number">${element.number}</div>
+                        <div class="element-symbol">${element.symbol}</div>
+                        <div class="element-name">${element.name}</div>
+                        <div class="element-chinese">${element.chinese_name || ''}</div>
+                        <div class="element-mass">${element.atomic_mass ? element.atomic_mass.toFixed(2) : ''}</div>
+                    `;
+                    cell.onclick = () => showElementDetails(element);
+                } else {
+                    cell.className = 'empty';
+                }
+                
+                table.appendChild(cell);
+            }
+            
+            // 添加锕系元素行 (第9行)
+            for (let col = 1; col <= 18; col++) {
+                const element = findElementByPosition(9, col);
+                const cell = document.createElement('div');
+                
+                if (element) {
+                    cell.className = `element ${getCategoryClass(element.category)}`;
+                    cell.innerHTML = `
+                        <div class="element-number">${element.number}</div>
+                        <div class="element-symbol">${element.symbol}</div>
+                        <div class="element-name">${element.name}</div>
+                        <div class="element-chinese">${element.chinese_name || ''}</div>
+                        <div class="element-mass">${element.atomic_mass ? element.atomic_mass.toFixed(2) : ''}</div>
+                    `;
+                    cell.onclick = () => showElementDetails(element);
+                } else {
+                    cell.className = 'empty';
+                }
+                
+                table.appendChild(cell);
+            }
+        }
+
+        // 获取分类样式类
+        function getCategoryClass(category) {
+            return categoryClasses[category] || 'unknown';
+        }
+
+        // 缓存机制
+        const Cache = {
+            spectralData: new Map(),
+            elementImages: new Map(),
+            threeJSInstances: new Map()
+        };
+
+        // 生成元素特定的光谱可视化
+        function generateSpectralVisualization(element) {
+            // 使用缓存
+            if (Cache.spectralData.has(element.symbol)) {
+                return Cache.spectralData.get(element.symbol);
+            }
+            const spectralData = {
+                'H': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 4 },
+                'He': { colors: ['#ff0000', '#ff3300', '#ff6600', '#ff9900', '#ffcc00', '#ffff00', '#ccff00', '#99ff00', '#66ff00', '#33ff00', '#00ff00', '#00ff33', '#00ff66', '#00ff99', '#00ffcc', '#00ffff', '#00ccff', '#0099ff', '#0066ff', '#0033ff', '#0000ff', '#3300ff', '#6600ff', '#9900ff', '#cc00ff', '#ff00ff'], lines: 6 },
+                'Li': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 3 },
+                'Na': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 2 },
+                'K': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 2 },
+                'Ca': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 3 },
+                'Fe': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 5 },
+                'Cu': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 4 },
+                'Ag': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 3 },
+                'Au': { colors: ['#ff0000', '#ff6600', '#ffcc00', '#00ff00', '#0066ff', '#6600ff'], lines: 3 }
+            };
+
+            const data = spectralData[element.symbol] || spectralData['H'];
+            const gradient = data.colors.map((color, index) => `${color} ${(index / (data.colors.length - 1)) * 100}%`).join(', ');
+            
+            const result = {
+                gradient: `linear-gradient(90deg, ${gradient})`,
+                lines: data.lines
+            };
+            
+            // 缓存结果
+            Cache.spectralData.set(element.symbol, result);
+            return result;
+        }
+
+        // 图片预加载函数
+        function preloadImage(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+                img.src = url;
+            });
+        }
+
+        // 显示元素图片
+        function displayElementImages(element, imagesContainer) {
+            imagesContainer.innerHTML = '';
+            
+            const images = [];
+            AppState.currentElement = element; // 保存当前元素引用
+            
+            // 添加二维图片 (image.url)
+            if (element.image && element.image.url) {
+                images.push({
+                    url: element.image.url,
+                    title: '二维图片',
+                    description: element.image.title || '元素实物图片',
+                    attribution: element.image.attribution || ''
+                });
+            }
+            
+            // 添加玻尔模型图片 (bohr_model_image)
+            if (element.bohr_model_image) {
+                images.push({
+                    url: element.bohr_model_image,
+                    title: '玻尔模型',
+                    description: '原子结构模型图',
+                    attribution: 'Google AR Education',
+                    isBohr: true
+                });
+            }
+            
+            // 添加光谱图片 (spectral_img)
+            if (element.spectral_img) {
+                // 检查是否是Wikipedia链接，如果是则转换为直接图片链接
+                let spectralUrl = element.spectral_img;
+                let isWikipediaLink = false;
+                
+                if (spectralUrl.includes('wikipedia.org/wiki/File:')) {
+                    isWikipediaLink = true;
+                    // 将Wikipedia文件页面链接转换为直接图片链接
+                    const fileName = spectralUrl.split('File:')[1];
+                    // Wikipedia图片通常存储在commons目录下
+                    spectralUrl = `https://upload.wikimedia.org/wikipedia/commons/${fileName}`;
+                }
+                
+                images.push({
+                    url: spectralUrl,
+                    title: '光谱图',
+                    description: '元素发射光谱',
+                    attribution: isWikipediaLink ? '来源: Wikipedia' : '',
+                    isSpectral: true,
+                    isWikipedia: isWikipediaLink
+                });
+            }
+            
+            // 3D模型链接已集成到玻尔模型中，不再单独添加
+            
+            if (images.length === 0) {
+                imagesContainer.innerHTML = '<div class="no-image">暂无图片资料</div>';
+                return;
+            }
+            
+            images.forEach((img, index) => {
+                const imageContainer = document.createElement('div');
+                imageContainer.className = 'image-container';
+                
+                // 3D模型已集成到玻尔模型中，不再单独处理
+                // 普通图片
+                let imageHtml = '';
+                    
+                    if (img.isSpectral) {
+                        // 光谱图特殊处理 - 创建直观的光谱可视化
+                        const spectralData = generateSpectralVisualization(AppState.currentElement);
+                        const linePattern = `repeating-linear-gradient(90deg, transparent 0px, rgba(255,255,255,0.9) 1px, transparent 2px, transparent ${Math.floor(100 / spectralData.lines)}px)`;
+                        
+                        imageHtml = `
+                            <div class="image-title">${img.title}</div>
+                            <div class="spectral-visualization" style="height: 120px; background: ${spectralData.gradient}; border-radius: 6px; margin-bottom: 8px; position: relative; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.3);">
+                                <div class="spectral-lines" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: ${linePattern}; animation: spectralFlicker 2s ease-in-out infinite alternate;"></div>
+                                <div style="position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); color: white; font-size: 0.7em; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">
+                                    ${AppState.currentElement.symbol} 发射光谱
+                                </div>
+                                <div style="position: absolute; top: 5px; right: 5px; color: white; font-size: 0.6em; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">
+                                    ${spectralData.lines}条谱线
+                                </div>
+                            </div>
+                            <div class="image-description">${img.description}</div>
+                            ${img.attribution ? `<div class="image-description" style="font-size: 0.6em;">${img.attribution}</div>` : ''}
+                            ${img.isWikipedia ? `<div class="image-description" style="font-size: 0.6em; color: #007bff; cursor: pointer;" onclick="window.open('${AppState.currentElement.spectral_img}', '_blank')">查看Wikipedia原图</div>` : ''}
+                        `;
+                    } else if (img.isBohr) {
+                        // 玻尔模型特殊处理，在右下角添加3D模型链接
+                        const has3DModel = AppState.currentElement.bohr_model_3d;
+                        imageHtml = `
+                            <div class="image-title">${img.title}</div>
+                            <div style="position: relative;">
+                                <img class="element-image" src="${img.url}" alt="${img.title}" 
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                <div class="no-image" style="display: none; background: transparent; color: #333; font-weight: bold; display: flex; align-items: center; justify-content: center; flex-direction: column;">
+                                    ${has3DModel ? `
+                                        <div style="background: rgba(0, 123, 255, 0.9); color: white; padding: 12px 20px; border-radius: 8px; font-size: 1.2em; font-weight: bold; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: all 0.3s ease;" 
+                                             onclick="openModelViewer('${AppState.currentElement.bohr_model_3d}', '${AppState.currentElement.name}', '${AppState.currentElement.symbol}')">
+                                            3D
+                                        </div>
+                                    ` : `
+                                        <div style="font-size: 0.6em; opacity: 0.8; color: #666;">● ○ ○</div>
+                                    `}
+                                </div>
+                            </div>
+                            <div class="image-description">${img.description}</div>
+                            ${img.attribution ? `<div class="image-description" style="font-size: 0.6em;">${img.attribution}</div>` : ''}
+                        `;
+                    } else {
+                        // 普通图片
+                        imageHtml = `
+                            <div class="image-title">${img.title}</div>
+                            <img class="element-image" src="${img.url}" alt="${img.title}" 
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <div class="no-image" style="display: none;">图片加载失败</div>
+                            <div class="image-description">${img.description}</div>
+                            ${img.attribution ? `<div class="image-description" style="font-size: 0.6em;">${img.attribution}</div>` : ''}
+                        `;
+                    }
+                    
+                imageContainer.innerHTML = imageHtml;
+                
+                imagesContainer.appendChild(imageContainer);
+            });
+        }
+
+        // 显示元素详细信息
+        function showElementDetails(element) {
+            if (!element) {
+                showErrorMessage('元素数据无效');
+                return;
+            }
+            
+            const details = document.getElementById('elementDetails');
+            const overlay = document.getElementById('overlay');
+            const title = document.getElementById('detailTitle');
+            const content = document.getElementById('detailContent');
+            const images = document.getElementById('elementImages');
+
+            title.innerHTML = `${element.symbol} - ${element.name} (${element.chinese_name || ''})`;
+            
+            content.innerHTML = `
+                <div class="detail-row">
+                    <span class="detail-label">原子序数:</span>
+                    <span class="detail-value">${element.number}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">元素符号:</span>
+                    <span class="detail-value">${element.symbol}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">中文名称:</span>
+                    <span class="detail-value">${element.chinese_name || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">原子量:</span>
+                    <span class="detail-value">${element.atomic_mass || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">分类:</span>
+                    <span class="detail-value">${element.category || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">周期:</span>
+                    <span class="detail-value">${element.period || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">族:</span>
+                    <span class="detail-value">${element.group || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">相态:</span>
+                    <span class="detail-value">${element.phase || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">密度:</span>
+                    <span class="detail-value">${element.density ? element.density + ' g/cm³' : '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">熔点:</span>
+                    <span class="detail-value">${element.melt ? element.melt + ' K' : '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">沸点:</span>
+                    <span class="detail-value">${element.boil ? element.boil + ' K' : '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">发现者:</span>
+                    <span class="detail-value">${element.discovered_by || '未知'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">电子构型:</span>
+                    <span class="detail-value">${element.electron_configuration || '未知'}</span>
+                </div>
+                ${element.summary ? `
+                <div class="detail-row">
+                    <span class="detail-label">描述:</span>
+                    <span class="detail-value">${element.summary.substring(0, 200)}...</span>
+                </div>
+                ` : ''}
+            `;
+
+            // 显示元素图片
+            displayElementImages(element, images);
+
+            overlay.style.display = 'block';
+            details.style.display = 'block';
+        }
+
+        // 显示系列详细信息
+        function showSeriesDetails(seriesType) {
+            const details = document.getElementById('elementDetails');
+            const overlay = document.getElementById('overlay');
+            const title = document.getElementById('detailTitle');
+            const content = document.getElementById('detailContent');
+            const images = document.getElementById('elementImages');
+
+            if (seriesType === 'lanthanide') {
+                title.innerHTML = '镧系元素 Lanthanides (57-71)';
+                const lanthanides = elementsData.filter(e => e.number >= 57 && e.number <= 71);
+                content.innerHTML = `
+                    <div class="detail-row">
+                        <span class="detail-label">系列名称:</span>
+                        <span class="detail-value">镧系元素 (Lanthanides)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">原子序数范围:</span>
+                        <span class="detail-value">57-71 (共15个元素)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">电子构型:</span>
+                        <span class="detail-value">4f¹⁻¹⁴ 5d⁰⁻¹ 6s²</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">元素列表:</span>
+                        <span class="detail-value">${lanthanides.map(e => `${e.symbol}(${e.chinese_name})`).join(', ')}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">特性:</span>
+                        <span class="detail-value">都是金属，化学性质相似，具有磁性</span>
+                    </div>
+                `;
+            } else if (seriesType === 'actinide') {
+                title.innerHTML = '锕系元素 Actinides (89-103)';
+                const actinides = elementsData.filter(e => e.number >= 89 && e.number <= 103);
+                content.innerHTML = `
+                    <div class="detail-row">
+                        <span class="detail-label">系列名称:</span>
+                        <span class="detail-value">锕系元素 (Actinides)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">原子序数范围:</span>
+                        <span class="detail-value">89-103 (共15个元素)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">电子构型:</span>
+                        <span class="detail-value">5f¹⁻¹⁴ 6d⁰⁻¹ 7s²</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">元素列表:</span>
+                        <span class="detail-value">${actinides.map(e => `${e.symbol}(${e.chinese_name})`).join(', ')}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">特性:</span>
+                        <span class="detail-value">都是放射性金属，大部分为人造元素</span>
+                    </div>
+                `;
+            }
+
+            // 清空图片区域
+            images.innerHTML = '';
+
+            overlay.style.display = 'block';
+            details.style.display = 'block';
+        }
+
+        // 关闭详细信息
+        function closeDetails() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('elementDetails').style.display = 'none';
+        }
+
+        // 点击遮罩层关闭
+        document.getElementById('overlay').onclick = closeDetails;
+        document.getElementById('modelOverlay').onclick = closeModelViewer;
+
+        // 3D模型查看器相关变量
+        let isWireframe = false;
+
+        // 打开3D模型查看器
+        function openModelViewer(modelUrl, elementName, elementSymbol) {
+            const modelViewer = document.getElementById('modelViewer');
+            const modelOverlay = document.getElementById('modelOverlay');
+            const modelTitle = document.getElementById('modelTitle');
+            const modelContainer = document.getElementById('modelContainer');
+            const modelLoading = document.getElementById('modelLoading');
+
+            modelTitle.textContent = `${elementSymbol} - ${elementName} 3D模型`;
+            modelLoading.style.display = 'block';
+            modelLoading.textContent = '正在加载3D模型...';
+
+            modelOverlay.style.display = 'block';
+            modelViewer.style.display = 'block';
+
+            // 初始化Three.js场景
+            initThreeJS(modelContainer);
+
+            // 加载GLB模型
+            loadGLBModel(modelUrl);
+        }
+
+        // 初始化Three.js场景
+        function initThreeJS(container) {
+            // 清理之前的场景
+            if (AppState.threeJS.renderer && AppState.threeJS.renderer.domElement && container.contains(AppState.threeJS.renderer.domElement)) {
+                container.removeChild(AppState.threeJS.renderer.domElement);
+            }
+
+            // 创建场景
+            AppState.threeJS.scene = new THREE.Scene();
+            AppState.threeJS.scene.background = new THREE.Color(0xf8f9fa);
+
+            // 创建相机
+            AppState.threeJS.camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            AppState.threeJS.camera.position.set(0, 0, 5);
+
+            // 创建渲染器
+            AppState.threeJS.renderer = new THREE.WebGLRenderer({ antialias: true });
+            AppState.threeJS.renderer.setSize(container.clientWidth, container.clientHeight);
+            AppState.threeJS.renderer.shadowMap.enabled = true;
+            AppState.threeJS.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(AppState.threeJS.renderer.domElement);
+
+            // 添加控制器
+            AppState.threeJS.controls = new THREE.OrbitControls(AppState.threeJS.camera, AppState.threeJS.renderer.domElement);
+            AppState.threeJS.controls.enableDamping = true;
+            AppState.threeJS.controls.dampingFactor = 0.05;
+
+            // 添加光源
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            AppState.threeJS.scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            AppState.threeJS.scene.add(directionalLight);
+
+            // 开始渲染循环
+            animate();
+        }
+
+        // 加载GLB模型
+        function loadGLBModel(url) {
+            const loader = new THREE.GLTFLoader();
+            
+            loader.load(
+                url,
+                function(gltf) {
+                    const model = gltf.scene;
+                    AppState.threeJS.model = model;
+                    
+                    // 计算模型边界框
+                    const box = new THREE.Box3().setFromObject(model);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    
+                    // 调整模型位置和大小
+                    model.position.sub(center);
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const scale = 2 / maxDim;
+                    model.scale.setScalar(scale);
+                    
+                    AppState.threeJS.scene.add(model);
+                    
+                    // 隐藏加载提示
+                    document.getElementById('modelLoading').style.display = 'none';
+                },
+                function(progress) {
+                    const percent = Math.round((progress.loaded / progress.total) * 100);
+                    document.getElementById('modelLoading').textContent = `正在加载3D模型... ${percent}%`;
+                },
+                function(error) {
+                    console.error('加载3D模型失败:', error);
+                    document.getElementById('modelLoading').textContent = '3D模型加载失败';
+                }
+            );
+        }
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            if (AppState.threeJS.controls) {
+                AppState.threeJS.controls.update();
+            }
+            if (AppState.threeJS.renderer && AppState.threeJS.scene && AppState.threeJS.camera) {
+                AppState.threeJS.renderer.render(AppState.threeJS.scene, AppState.threeJS.camera);
+            }
+        }
+
+        // 关闭3D模型查看器
+        function closeModelViewer() {
+            document.getElementById('modelOverlay').style.display = 'none';
+            document.getElementById('modelViewer').style.display = 'none';
+            
+            // 清理场景
+            if (AppState.threeJS.scene) {
+                AppState.threeJS.scene.clear();
+            }
+            if (AppState.threeJS.renderer && AppState.threeJS.renderer.domElement) {
+                const container = document.getElementById('modelContainer');
+                if (container && container.contains(AppState.threeJS.renderer.domElement)) {
+                    container.removeChild(AppState.threeJS.renderer.domElement);
+                }
+                AppState.threeJS.renderer.dispose();
+            }
+            AppState.threeJS.model = null;
+            AppState.threeJS.scene = null;
+            AppState.threeJS.camera = null;
+            AppState.threeJS.renderer = null;
+            AppState.threeJS.controls = null;
+        }
+
+        // 重置模型视角
+        function resetModelView() {
+            if (AppState.threeJS.camera && AppState.threeJS.controls) {
+                AppState.threeJS.camera.position.set(0, 0, 5);
+                AppState.threeJS.controls.reset();
+            }
+        }
+
+        // 切换线框模式
+        function toggleWireframe() {
+            if (AppState.threeJS.model) {
+                isWireframe = !isWireframe;
+                AppState.threeJS.model.traverse(function(child) {
+                    if (child.isMesh) {
+                        child.material.wireframe = isWireframe;
+                    }
+                });
+            }
+        }
+
+        // 键盘快捷键支持
+        document.addEventListener('keydown', function(event) {
+            switch(event.key) {
+                case 'Escape':
+                    if (document.getElementById('overlay').style.display === 'block') {
+                        closeDetails();
+                    }
+                    if (document.getElementById('modelOverlay').style.display === 'block') {
+                        closeModelViewer();
+                    }
+                    break;
+                case 'r':
+                case 'R':
+                    if (event.ctrlKey || event.metaKey) {
+                        event.preventDefault();
+                        location.reload();
+                    }
+                    break;
+                case 'h':
+                case 'H':
+                    if (event.ctrlKey || event.metaKey) {
+                        event.preventDefault();
+                        showHelp();
+                    }
+                    break;
+            }
+        });
+
+        // 显示帮助信息
+        function showHelp() {
+            const helpText = `
+快捷键：
+• ESC - 关闭弹窗
+• Ctrl/Cmd + R - 刷新页面
+• Ctrl/Cmd + H - 显示此帮助
+
+操作说明：
+• 点击元素查看详细信息
+• 点击"镧系"或"锕系"查看系列元素
+• 在3D查看器中可以旋转、缩放模型
+• 支持移动端触摸操作
+            `;
+            alert(helpText);
+        }
+
+        // 页面加载完成后加载数据
+        document.addEventListener('DOMContentLoaded', function() {
+            loadElements();
+        });
+    </script>
+</body>
+</html>
